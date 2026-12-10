@@ -1445,7 +1445,7 @@
         // 免 API：開啟預填好日期、時間區段與項目的 Google 日曆網頁建立視窗
         function openGoogleCalendarWebLink(entry) {
             const cat = getCategoryInfo(entry.category);
-            const title = `[${cat.name}] ${entry.task}`;
+            const title = entry.task;
             const dates = `${toGoogleCalUTC(entry.startTime)}/${toGoogleCalUTC(entry.endTime)}`;
             const details = [
                 `工作類別：${cat.name}`,
@@ -1473,7 +1473,7 @@
             const nowUTC = toGoogleCalUTC(Date.now());
             const events = items.map(item => {
                 const cat = getCategoryInfo(item.category);
-                const summary = `[${cat.name}] ${item.task}`.replace(/[,;\\]/g, '\\$&');
+                const summary = item.task.replace(/[,;\\]/g, '\\$&');
                 const desc = `工作類別：${cat.name}\\n花費時長：${formatDurationHuman(item.durationMs)}\\n由工作時間區段記錄器匯出`;
                 return [
                     'BEGIN:VEVENT',
@@ -1600,7 +1600,7 @@
                     for (const item of entries) {
                         const cat = getCategoryInfo(item.category);
                         const eventBody = {
-                            summary: `[${cat.name}] ${item.task}`,
+                            summary: item.task,
                             description: `工作類別：${cat.name}\n花費時長：${formatDurationHuman(item.durationMs)}\n記錄來源：工作時間區段記錄器`,
                             start: { dateTime: new Date(item.startTime).toISOString() },
                             end: { dateTime: new Date(item.endTime).toISOString() },
