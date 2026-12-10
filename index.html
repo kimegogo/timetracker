@@ -240,7 +240,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <!-- 一鍵將目前篩選區段同步至 Google 日曆 Work Log -->
                     <button id="btn-sync-filtered-gcal" type="button" title="將目前顯示的時間區段放入 Google 日曆「Work Log」"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition active:scale-95">
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition active:scale-95">
                         <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
                         <span>同步至 Work Log</span>
                     </button>
@@ -270,7 +270,7 @@
     </main>
 
     <!-- 手動補登 / 編輯時間區段 Modal -->
-    <div id="entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div id="entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-md overflow-hidden transform transition-all">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">手動補登時間區段</h3>
@@ -336,7 +336,7 @@
     </div>
 
     <!-- 刪除確認對話框 Modal (取代原生 confirm) -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-sm p-6 space-y-4">
             <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
                 <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 flex items-center justify-center shrink-0">
@@ -359,7 +359,7 @@
     </div>
 
     <!-- Google 日曆 (Work Log) 連動設定 Modal -->
-    <div id="gcal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
+    <div id="gcal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-lg overflow-hidden my-8">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -403,7 +403,7 @@
 
                     <div class="flex flex-wrap items-center gap-2 pt-1">
                         <button type="button" id="btn-gcal-connect"
-                            class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition active:scale-95">
+                            class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition active:scale-95">
                             <i data-lucide="link" class="w-4 h-4"></i>
                             <span>授權並建立「Work Log」日曆</span>
                         </button>
@@ -423,7 +423,12 @@
                         <li>前往 <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 underline">Google Cloud Console</a> 建立新專案，並啟用 <strong>Google Calendar API</strong>。</li>
                         <li>在「OAuth 同意畫面」選擇「外部」，將您的 Gmail 加入「測試使用者」。</li>
                         <li>在「憑證」→「建立憑證」→「OAuth 用戶端 ID」選擇「網頁應用程式」。</li>
-                        <li>在「已授權的 JavaScript 來源」填入您開啟此網頁的網址（例如 <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700">http://localhost:8080</code> 或 Netlify 網址；注意：本機 <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700">file://</code> 無法使用 OAuth）。</li>
+                        <li>在「已授權的 JavaScript 來源」填入以下網域（不含子路徑）：
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <code id="current-origin-code" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[11px]">https://kimegogo.github.io</code>
+                                <button type="button" id="btn-copy-origin" class="px-2 py-1 rounded bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-[11px] font-medium transition">複製網域</button>
+                            </div>
+                        </li>
                         <li>複製產生的 Client ID 貼到上方欄位即可！首次授權會自動幫您在日曆建立 <strong>Work Log</strong>。</li>
                     </ol>
                 </details>
@@ -469,7 +474,26 @@
             { id: 'admin',     name: '行政庶務', color: '#f59e0b', gcalColorId: '5',  bgClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800', dotClass: 'bg-amber-500' },
             { id: 'learning',  name: '學習研究', color: '#10b981', gcalColorId: '10', bgClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800', dotClass: 'bg-emerald-500' }
         ];
-// ... existing code ... -->
+
+        /**
+         * ==========================================
+         * 2. 應用程式狀態 (State)
+         * ==========================================
+         */
+        let state = {
+            logs: [], // 歷史時間區段陣列: { id, task, category, startTime, endTime, durationMs, gcalSynced }
+            activeTimer: {
+                status: 'idle', // 'idle' | 'running' | 'paused'
+                startTime: null, // 當前區段開始時間戳 (ms)
+                segmentStartTimestamp: null, // 本輪計時片段開始時間戳 (ms)
+                accumulatedMs: 0, // 暫停前已累計的毫秒數
+                task: '',
+                category: 'deep_work'
+            },
+            settings: {
+                darkMode: false,
+                soundEnabled: true
+            },
             filters: {
                 date: 'today',
                 category: 'all'
@@ -484,7 +508,175 @@
             timerInterval: null,
             pendingConfirmCallback: null
         };
-// ... existing code ... -->
+
+        /**
+         * ==========================================
+         * 3. 工具函式 (格式化、時間計算、音效)
+         * ==========================================
+         */
+        function safeCreateIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+        }
+
+        // 將毫秒轉換為 HH:MM:SS 碼錶格式
+        function formatStopwatch(ms) {
+            const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return [hours, minutes, seconds].map(v => String(v).padStart(2, '0')).join(':');
+        }
+
+        // 將毫秒轉換為易讀中文時長（例如：1 小時 25 分鐘 或 45 秒）
+        function formatDurationHuman(ms) {
+            const totalSeconds = Math.max(0, Math.round(ms / 1000));
+            if (totalSeconds < 60) {
+                return `${totalSeconds} 秒`;
+            }
+            const totalMinutes = Math.floor(totalSeconds / 60);
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+
+            if (hours === 0) return `${minutes} 分鐘`;
+            if (minutes === 0) return `${hours} 小時`;
+            return `${hours} 小時 ${minutes} 分鐘`;
+        }
+
+        // 格式化時間為 HH:mm
+        function formatTimeHM(timestamp) {
+            const d = new Date(timestamp);
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // 格式化日期為 YYYY-MM-DD (本地時區)
+        function formatDateISO(timestamp) {
+            const d = new Date(timestamp);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 格式化日期為友善顯示 (今天 / 昨天 / YYYY年MM月DD日 週X)
+        function formatDateDisplay(dateStr) {
+            const todayStr = formatDateISO(Date.now());
+            const yesterdayStr = formatDateISO(Date.now() - 86400000);
+
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const weekdays = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+            const weekday = weekdays[dateObj.getDay()];
+
+            if (dateStr === todayStr) return `今天 · ${m}月${d}日 (${weekday})`;
+            if (dateStr === yesterdayStr) return `昨天 · ${m}月${d}日 (${weekday})`;
+            return `${y}年${m}月${d}日 (${weekday})`;
+        }
+
+        // 取得類別物件
+        function getCategoryInfo(categoryId) {
+            return CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
+        }
+
+        // 使用 Web Audio API 播放輕柔提示音（無需外部音檔）
+        function playFeedbackSound(type = 'start') {
+            if (!state.settings.soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+                if (type === 'start') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.12); // E5
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'complete') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                }
+            } catch (e) {
+                // 忽略瀏覽器自動播放限制錯誤
+            }
+        }
+
+        // 顯示非侵入式 Toast 訊息
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white',
+                warning: 'bg-amber-600 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 通用剪貼簿複製函式 (相容各種 iframe 與瀏覽器環境)
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製', 'error');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * ==========================================
+         * 4. 本地儲存 (LocalStorage) 讀寫
+         * ==========================================
+         */
+        function loadFromStorage() {
+            try {
+                const savedLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
+                if (savedLogs) state.logs = JSON.parse(savedLogs);
+
+                const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE);
+                if (savedActive) state.activeTimer = { ...state.activeTimer, ...JSON.parse(savedActive) };
+
                 const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
                 if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
 
@@ -499,7 +691,23 @@
                 console.error('讀取本地資料失敗:', err);
             }
         }
-// ... existing code ... -->
+
+        function saveLogsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(state.logs));
+            } catch (err) {
+                showToast('儲存紀錄失敗，請檢查瀏覽器空間', 'error');
+            }
+        }
+
+        function saveActiveTimerToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.ACTIVE, JSON.stringify(state.activeTimer));
+            } catch (err) {
+                console.error('儲存計時狀態失敗:', err);
+            }
+        }
+
         function saveSettingsToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
@@ -519,7 +727,88 @@
                 console.error('儲存 Google 日曆設定失敗:', err);
             }
         }
-// ... existing code ... -->
+
+        /**
+         * ==========================================
+         * 5. 計時器核心控制邏輯
+         * ==========================================
+         */
+        function getElapsedMs() {
+            const t = state.activeTimer;
+            if (t.status === 'idle') return 0;
+            if (t.status === 'paused') return t.accumulatedMs;
+            if (t.status === 'running') {
+                return t.accumulatedMs + (Date.now() - t.segmentStartTimestamp);
+            }
+            return 0;
+        }
+
+        function startTimer() {
+            const taskInput = document.getElementById('task-input');
+            const now = Date.now();
+
+            state.activeTimer.status = 'running';
+            state.activeTimer.startTime = now;
+            state.activeTimer.segmentStartTimestamp = now;
+            state.activeTimer.accumulatedMs = 0;
+            state.activeTimer.task = taskInput.value.trim();
+
+            saveActiveTimerToStorage();
+            startTicker();
+            updateTimerUI();
+            playFeedbackSound('start');
+            showToast('開始計算工作時間區段', 'info');
+        }
+
+        function pauseTimer() {
+            if (state.activeTimer.status !== 'running') return;
+            const now = Date.now();
+            state.activeTimer.accumulatedMs += (now - state.activeTimer.segmentStartTimestamp);
+            state.activeTimer.segmentStartTimestamp = null;
+            state.activeTimer.status = 'paused';
+
+            saveActiveTimerToStorage();
+            stopTicker();
+            updateTimerUI();
+            showToast('計時已暫停', 'warning');
+        }
+
+        function resumeTimer() {
+            if (state.activeTimer.status !== 'paused') return;
+            state.activeTimer.segmentStartTimestamp = Date.now();
+            state.activeTimer.status = 'running';
+
+            saveActiveTimerToStorage();
+            startTicker();
+            updateTimerUI();
+            playFeedbackSound('start');
+            showToast('繼續計時', 'info');
+        }
+
+        function stopAndSaveTimer() {
+            if (state.activeTimer.status === 'idle') return;
+
+            const totalMs = getElapsedMs();
+            const endTime = Date.now();
+            const startTime = state.activeTimer.startTime || (endTime - totalMs);
+            const taskTitle = document.getElementById('task-input').value.trim() || '未命名工作項目';
+
+            // 至少記錄 1 秒
+            const finalDurationMs = Math.max(1000, totalMs);
+
+            const newEntry = {
+                id: generateId(),
+                task: taskTitle,
+                category: state.activeTimer.category,
+                startTime: startTime,
+                endTime: endTime,
+                durationMs: finalDurationMs,
+                gcalSynced: false
+            };
+
+            state.logs.unshift(newEntry);
+            saveLogsToStorage();
+
             // 重置計時器
             resetTimerState();
             playFeedbackSound('complete');
@@ -531,7 +820,298 @@
                 syncEntriesToWorkLogAPI([newEntry], true);
             }
         }
-// ... existing code ... -->
+
+        function discardTimer() {
+            openConfirmModal(
+                '確定要捨棄目前計時？',
+                '目前尚未儲存的工作時間將會歸零且不會列入紀錄。',
+                () => {
+                    resetTimerState();
+                    showToast('已捨棄此次計時', 'info');
+                }
+            );
+        }
+
+        function resetTimerState() {
+            stopTicker();
+            state.activeTimer = {
+                status: 'idle',
+                startTime: null,
+                segmentStartTimestamp: null,
+                accumulatedMs: 0,
+                task: '',
+                category: state.activeTimer.category
+            };
+            document.getElementById('task-input').value = '';
+            saveActiveTimerToStorage();
+            updateTimerUI();
+        }
+
+        function startTicker() {
+            stopTicker();
+            state.timerInterval = setInterval(() => {
+                const elapsed = getElapsedMs();
+                const formatted = formatStopwatch(elapsed);
+                document.getElementById('timer-display').textContent = formatted;
+                document.title = `${formatted} - 工作時間記錄器`;
+            }, 250);
+        }
+
+        function stopTicker() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            document.title = '工作時間區段記錄器 | Work Time Tracker';
+        }
+
+        /**
+         * ==========================================
+         * 6. UI 渲染與畫面更新
+         * ==========================================
+         */
+        function updateTimerUI() {
+            const t = state.activeTimer;
+            const displayEl = document.getElementById('timer-display');
+            const badgeEl = document.getElementById('timer-status-badge');
+            const dotEl = document.getElementById('timer-status-dot');
+            const statusTextEl = document.getElementById('timer-status-text');
+            const startTimeLabelEl = document.getElementById('active-start-time-label');
+
+            const btnStart = document.getElementById('btn-start');
+            const btnPause = document.getElementById('btn-pause');
+            const btnResume = document.getElementById('btn-resume');
+            const btnStop = document.getElementById('btn-stop');
+            const btnDiscard = document.getElementById('btn-discard');
+
+            displayEl.textContent = formatStopwatch(getElapsedMs());
+
+            if (t.status === 'idle') {
+                badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
+                dotEl.className = 'w-2 h-2 rounded-full bg-slate-400';
+                statusTextEl.textContent = '準備就緒';
+                startTimeLabelEl.classList.add('hidden');
+
+                btnStart.classList.remove('hidden');
+                btnPause.classList.add('hidden');
+                btnResume.classList.add('hidden');
+                btnStop.classList.add('hidden');
+                btnDiscard.classList.add('hidden');
+            } else if (t.status === 'running') {
+                badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+                dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+                statusTextEl.textContent = '專注計時中';
+                startTimeLabelEl.textContent = `開始於 ${formatTimeHM(t.startTime)}`;
+                startTimeLabelEl.classList.remove('hidden');
+
+                btnStart.classList.add('hidden');
+                btnPause.classList.remove('hidden');
+                btnResume.classList.add('hidden');
+                btnStop.classList.remove('hidden');
+                btnDiscard.classList.remove('hidden');
+            } else if (t.status === 'paused') {
+                badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300';
+                dotEl.className = 'w-2 h-2 rounded-full bg-amber-500';
+                statusTextEl.textContent = '計時已暫停';
+                startTimeLabelEl.textContent = `開始於 ${formatTimeHM(t.startTime)}`;
+                startTimeLabelEl.classList.remove('hidden');
+
+                btnStart.classList.add('hidden');
+                btnPause.classList.add('hidden');
+                btnResume.classList.remove('hidden');
+                btnStop.classList.remove('hidden');
+                btnDiscard.classList.remove('hidden');
+            }
+        }
+
+        // 渲染類別膠囊選擇器與下拉選單
+        function renderCategorySelectors() {
+            const container = document.getElementById('category-selector');
+            const filterSelect = document.getElementById('filter-category');
+            const modalSelect = document.getElementById('modal-category');
+
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isSelected = state.activeTimer.category === cat.id;
+                const activeClasses = isSelected
+                    ? `${cat.bgClass} ring-2 ring-offset-1 ring-brand-500/40 dark:ring-offset-slate-900 font-semibold`
+                    : 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800';
+                
+                return `
+                    <button type="button" data-cat-id="${cat.id}"
+                        class="cat-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs border transition active:scale-95 ${activeClasses}">
+                        <span class="w-2 h-2 rounded-full ${cat.dotClass}"></span>
+                        <span>${cat.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // 綁定膠囊點擊事件
+            container.querySelectorAll('.cat-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.activeTimer.category = btn.dataset.catId;
+                    if (state.activeTimer.status !== 'idle') {
+                        saveActiveTimerToStorage();
+                    }
+                    renderCategorySelectors();
+                });
+            });
+
+            // 填充篩選與 Modal 下拉選單（僅初始化一次）
+            if (filterSelect.options.length <= 1) {
+                CATEGORIES.forEach(cat => {
+                    const opt1 = new Option(cat.name, cat.id);
+                    filterSelect.add(opt1);
+
+                    const opt2 = new Option(cat.name, cat.id);
+                    modalSelect.add(opt2);
+                });
+            }
+        }
+
+        // 取得符合篩選條件的紀錄
+        function getFilteredLogs() {
+            const now = Date.now();
+            const todayStr = formatDateISO(now);
+            const sevenDaysAgo = now - 7 * 86400000;
+
+            return state.logs
+                .filter(log => {
+                    if (state.filters.date === 'today') {
+                        return formatDateISO(log.startTime) === todayStr;
+                    }
+                    if (state.filters.date === 'week') {
+                        return log.startTime >= sevenDaysAgo;
+                    }
+                    return true;
+                })
+                .filter(log => {
+                    if (state.filters.category === 'all') return true;
+                    return log.category === state.filters.category;
+                })
+                .sort((a, b) => b.startTime - a.startTime);
+        }
+
+        // 渲染統計卡片與類別佔比圖表
+        function renderStatsAndBreakdown(filteredLogs) {
+            const todayStr = formatDateISO(Date.now());
+            const todayLogs = state.logs.filter(l => formatDateISO(l.startTime) === todayStr);
+
+            const todayTotalMs = todayLogs.reduce((acc, item) => acc + item.durationMs, 0);
+            const todayCount = todayLogs.length;
+            const todayAvgMs = todayCount > 0 ? Math.round(todayTotalMs / todayCount) : 0;
+
+            document.getElementById('stat-today-total').textContent = todayTotalMs > 0 ? formatDurationHuman(todayTotalMs) : '0 分鐘';
+            document.getElementById('stat-today-count').textContent = `${todayCount} 個區段`;
+            document.getElementById('stat-today-avg').textContent = todayAvgMs > 0 ? formatDurationHuman(todayAvgMs) : '0 分鐘';
+
+            // 類別時間比例長條圖 (針對目前篩選的資料)
+            const breakdownCard = document.getElementById('category-breakdown-card');
+            const barEl = document.getElementById('breakdown-bar');
+            const legendEl = document.getElementById('breakdown-legend');
+            const totalLabelEl = document.getElementById('breakdown-total-label');
+
+            const filteredTotalMs = filteredLogs.reduce((acc, item) => acc + item.durationMs, 0);
+
+            if (filteredLogs.length === 0 || filteredTotalMs === 0) {
+                breakdownCard.classList.add('hidden');
+                return;
+            }
+
+            breakdownCard.classList.remove('hidden');
+            totalLabelEl.textContent = `篩選總計：${formatDurationHuman(filteredTotalMs)}`;
+
+            // 彙整各類別時間
+            const catTotals = {};
+            filteredLogs.forEach(log => {
+                catTotals[log.category] = (catTotals[log.category] || 0) + log.durationMs;
+            });
+
+            const sortedCats = Object.entries(catTotals)
+                .map(([catId, ms]) => ({
+                    info: getCategoryInfo(catId),
+                    ms,
+                    pct: Math.round((ms / filteredTotalMs) * 100)
+                }))
+                .sort((a, b) => b.ms - a.ms);
+
+            barEl.innerHTML = sortedCats.map(item => `
+                <div style="width: ${Math.max(item.pct, 2)}%; background-color: ${item.info.color};"
+                     title="${item.info.name}: ${formatDurationHuman(item.ms)} (${item.pct}%)"
+                     class="h-full transition-all duration-500 first:rounded-l-full last:rounded-r-full"></div>
+            `).join('');
+
+            legendEl.innerHTML = sortedCats.map(item => `
+                <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${item.info.color};"></span>
+                    <span class="font-medium">${item.info.name}</span>
+                    <span class="text-slate-400 dark:text-slate-500 font-mono">${formatDurationHuman(item.ms)} (${item.pct}%)</span>
+                </div>
+            `).join('');
+        }
+
+        // 渲染時間區段歷史明細列表（依日期分組）
+        function renderLogsList(filteredLogs) {
+            const container = document.getElementById('logs-container');
+
+            if (filteredLogs.length === 0) {
+                container.innerHTML = `
+                    <div class="py-14 px-6 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                            <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">目前沒有符合條件的時間區段紀錄</p>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">點擊上方「開始計時」或「手動補登」來記錄您的第一個工作區段吧！</p>
+                    </div>
+                `;
+                safeCreateIcons();
+                return;
+            }
+
+            // 依日期分組
+            const groups = {};
+            filteredLogs.forEach(log => {
+                const dateKey = formatDateISO(log.startTime);
+                if (!groups[dateKey]) groups[dateKey] = [];
+                groups[dateKey].push(log);
+            });
+
+            const html = Object.entries(groups).map(([dateKey, items]) => {
+                const dayTotalMs = items.reduce((sum, i) => sum + i.durationMs, 0);
+
+                const rowsHtml = items.map(item => {
+                    const cat = getCategoryInfo(item.category);
+                    const startStr = formatTimeHM(item.startTime);
+                    const endStr = formatTimeHM(item.endTime);
+                    const durationStr = formatDurationHuman(item.durationMs);
+
+                    return `
+                        <div class="group p-4 sm:px-6 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <!-- 左側：時間區段與任務名稱 -->
+                            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                                <div class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-xs font-semibold shrink-0 flex items-center gap-1">
+                                    <span>${startStr}</span>
+                                    <span class="text-slate-400">→</span>
+                                    <span>${endStr}</span>
+                                </div>
+                                
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.task)}</p>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${cat.bgClass}">
+                                            <span class="w-1.5 h-1.5 rounded-full ${cat.dotClass}"></span>
+                                            ${cat.name}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 右側：花費時長、放入 Google 日曆與編輯/刪除操作 -->
+                            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800/60">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-mono">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                                    ${durationStr}
+                                </span>
+
                                 <div class="flex items-center gap-1">
                                     <button type="button" data-action="gcal" data-id="${item.id}"
                                         title="${item.gcalSynced ? '已同步至 Google 日曆「Work Log」（點擊可再次開啟或同步）' : '放入 Google 日曆「Work Log」'}"
@@ -571,7 +1151,7 @@
             }).join('');
 
             container.innerHTML = html;
-            lucide.createIcons();
+            safeCreateIcons();
         }
 
         function escapeHtml(str) {
@@ -705,7 +1285,8 @@
                     category: catVal,
                     startTime: res.startTs,
                     endTime: res.endTs,
-                    durationMs: res.durationMs
+                    durationMs: res.durationMs,
+                    gcalSynced: false
                 });
                 showToast('已新增工作時間區段', 'success');
             }
@@ -776,7 +1357,7 @@
             showToast('已匯出 CSV 報表檔案', 'success');
         }
 
-        // 複製今日工作摘要至剪貼簿 (使用 document.execCommand 相容環境限制)
+        // 複製今日工作摘要至剪貼簿
         function copyTodaySummary() {
             const todayStr = formatDateISO(Date.now());
             const todayLogs = state.logs
@@ -799,27 +1380,12 @@
                 })
             ];
 
-            const text = lines.join('\n');
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-
-            try {
-                document.execCommand('copy');
-                showToast('已複製今日工作摘要到剪貼簿！', 'success');
-            } catch (err) {
-                showToast('複製失敗，請手動選取複製', 'error');
-            } finally {
-                document.body.removeChild(textarea);
-            }
+            copyTextToClipboard(lines.join('\n'), '已複製今日工作摘要到剪貼簿！');
         }
 
         /**
          * ==========================================
-         * 8.5 Google 日曆 (Work Log) 整合邏輯
+         * 9. Google 日曆 (Work Log) 整合邏輯
          * ==========================================
          */
         function toGoogleCalUTC(timestamp) {
@@ -859,11 +1425,15 @@
         function openGcalModal() {
             document.getElementById('gcal-client-id').value = state.gcal.clientId || '';
             document.getElementById('gcal-auto-sync').checked = state.gcal.autoSync;
+            const originCode = document.getElementById('current-origin-code');
+            if (originCode && window.location.origin && window.location.origin !== 'null') {
+                originCode.textContent = window.location.origin;
+            }
             updateGcalStatusUI();
             const modal = document.getElementById('gcal-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            lucide.createIcons();
+            safeCreateIcons();
         }
 
         function closeGcalModal() {
@@ -886,7 +1456,6 @@
             const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&details=${encodeURIComponent(details)}`;
             window.open(url, '_blank', 'noopener,noreferrer');
 
-            // 標記已操作過加入日曆
             entry.gcalSynced = true;
             saveLogsToStorage();
             renderAll();
@@ -944,7 +1513,7 @@
         // 透過 Google Identity Services 取得 Access Token 並執行回呼
         function requestGoogleAccessToken(onTokenReady) {
             if (window.location.protocol === 'file:') {
-                showToast('本機 file:// 檔案無法執行 Google OAuth，請使用 localhost / 網址開啟，或使用 .ics 匯入', 'warning');
+                showToast('本機 file:// 檔案無法執行 Google OAuth，請使用 GitHub Pages 網址開啟，或使用 .ics 匯入', 'warning');
                 return;
             }
             if (!window.google || !google.accounts || !google.accounts.oauth2) {
@@ -976,7 +1545,6 @@
 
         // 檢查使用者 Google 日曆中是否有「Work Log」，若無則自動建立
         async function ensureWorkLogCalendar(accessToken) {
-            // 先驗證已快取的 calendarId 是否仍存在
             if (state.gcal.workLogCalendarId) {
                 const checkRes = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(state.gcal.workLogCalendarId)}`, {
                     headers: { Authorization: `Bearer ${accessToken}` }
@@ -984,7 +1552,6 @@
                 if (checkRes.ok) return state.gcal.workLogCalendarId;
             }
 
-            // 搜尋現有日曆清單尋找名稱為 Work Log 的日曆
             const listRes = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
                 headers: { Authorization: `Bearer ${accessToken}` }
             });
@@ -998,7 +1565,6 @@
                 return existing.id;
             }
 
-            // 若不存在，自動建立「Work Log」日曆
             const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei';
             const createRes = await fetch('https://www.googleapis.com/calendar/v3/calendars', {
                 method: 'POST',
@@ -1089,19 +1655,36 @@
                 const targets = unsynced.length > 0 ? unsynced : filtered;
                 syncEntriesToWorkLogAPI(targets);
             } else {
-                // 尚未設定 API 時，開啟連動設定與 .ics 匯出視窗引導
                 openGcalModal();
                 showToast('請設定 Google Client ID 自動同步，或直接下載 .ics 匯入 Work Log', 'info');
             }
         }
 
+        /**
+         * ==========================================
+         * 10. 主題與音效設定同步
+         * ==========================================
+         */
+        function applySettingsUI() {
+            const htmlEl = document.documentElement;
+            const themeIcon = document.getElementById('icon-theme');
+            const soundIcon = document.getElementById('icon-sound');
+
+            if (state.settings.darkMode) {
+                htmlEl.classList.add('dark');
+                themeIcon.setAttribute('data-lucide', 'sun');
+            } else {
+                htmlEl.classList.remove('dark');
+                themeIcon.setAttribute('data-lucide', 'moon');
+            }
+
             soundIcon.setAttribute('data-lucide', state.settings.soundEnabled ? 'volume-2' : 'volume-x');
-            lucide.createIcons();
+            safeCreateIcons();
         }
 
         /**
          * ==========================================
-         * 10. 初始化與事件綁定
+         * 11. 初始化與事件綁定
          * ==========================================
          */
         document.addEventListener('DOMContentLoaded', () => {
@@ -1163,7 +1746,7 @@
                 renderAll();
             });
 
-            // 綁定列表內的編輯與刪除事件 (事件委派)
+            // 綁定列表內的放入日曆、編輯與刪除事件 (事件委派)
             document.getElementById('logs-container').addEventListener('click', (e) => {
                 const btn = e.target.closest('button[data-action]');
                 if (!btn) return;
@@ -1178,12 +1761,48 @@
                 } else if (action === 'gcal') {
                     handleSingleEntryGCal(targetEntry);
                 } else if (action === 'delete') {
-// ... existing code ... -->
+                    openConfirmModal(
+                        `刪除「${targetEntry.task}」？`,
+                        `確定要刪除 ${formatTimeHM(targetEntry.startTime)} - ${formatTimeHM(targetEntry.endTime)} 的時間區段紀錄嗎？`,
+                        () => {
+                            state.logs = state.logs.filter(item => item.id !== id);
+                            saveLogsToStorage();
+                            renderAll();
+                            showToast('已刪除該時間區段', 'info');
+                        }
+                    );
+                }
+            });
+
+            // 綁定手動補登 Modal 事件
+            document.getElementById('btn-open-manual').addEventListener('click', () => openEntryModal(null));
+            document.getElementById('btn-close-modal').addEventListener('click', closeEntryModal);
+            document.getElementById('btn-cancel-modal').addEventListener('click', closeEntryModal);
+            document.getElementById('entry-form').addEventListener('submit', handleEntryFormSubmit);
+
+            ['modal-date', 'modal-start-time', 'modal-end-time'].forEach(id => {
+                document.getElementById(id).addEventListener('change', updateModalDurationPreview);
+            });
+
+            // 綁定確認對話框按鈕
+            document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+            document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+                if (typeof state.pendingConfirmCallback === 'function') {
+                    state.pendingConfirmCallback();
+                }
+                closeConfirmModal();
+            });
+
             // 綁定頂部工具列與 Google 日曆連動按鈕
             document.getElementById('btn-gcal-settings').addEventListener('click', openGcalModal);
             document.getElementById('btn-close-gcal-modal').addEventListener('click', closeGcalModal);
             document.getElementById('btn-sync-filtered-gcal').addEventListener('click', handleBatchSyncGCal);
             document.getElementById('btn-export-ics').addEventListener('click', exportFilteredToICS);
+
+            document.getElementById('btn-copy-origin').addEventListener('click', () => {
+                const originText = document.getElementById('current-origin-code').textContent;
+                copyTextToClipboard(originText, `已複製網域：${originText}`);
+            });
 
             document.getElementById('gcal-auto-sync').addEventListener('change', (e) => {
                 state.gcal.autoSync = e.target.checked;
