@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作時間區段記錄器 | Work Time Tracker</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Noto Sans TC, Inter, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Identity Services (用於 Google 日曆 OAuth 2.0 授權) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-brand-500 selection:text-white">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- 品牌標題 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-600/20">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">工作時間區段記錄器</h1>
+                    <p id="current-date-display" class="text-xs text-slate-500 dark:text-slate-400 font-medium"></p>
+                </div>
+            </div>
+
+            <!-- 右側功能按鈕群 -->
+            <div class="flex items-center gap-2">
+                <button id="btn-gcal-settings" type="button" title="Google 日曆 (Work Log) 連動設定"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 transition active:scale-95">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Work Log 日曆</span>
+                    <span id="gcal-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+
+                <button id="btn-copy-summary" type="button" title="複製今日工作摘要"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+                    <i data-lucide="clipboard-copy" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    <span class="hidden sm:inline">複製今日摘要</span>
+                </button>
+
+                <button id="btn-export-csv" type="button" title="匯出 CSV 報表"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+                    <i data-lucide="download" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                    <span class="hidden sm:inline">匯出 CSV</span>
+                </button>
+
+                <button id="btn-toggle-sound" type="button" title="音效開關"
+                    class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition active:scale-95">
+                    <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+
+                <button id="btn-toggle-theme" type="button" title="切換深色/淺色模式"
+                    class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition active:scale-95">
+                    <i id="icon-theme" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區塊 -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- 1. 即時計時器控制台 -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-7 transition-all">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                
+                <!-- 左側：任務名稱與類別選擇 -->
+                <div class="flex-1 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span id="timer-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                            <span id="timer-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span id="timer-status-text">準備就緒</span>
+                        </span>
+                        <span id="active-start-time-label" class="text-xs font-mono text-slate-400 dark:text-slate-500 hidden"></span>
+                    </div>
+
+                    <div>
+                        <label for="task-input" class="sr-only">目前進行的工作項目</label>
+                        <input type="text" id="task-input" placeholder="輸入目前要專注的工作項目（例如：撰寫系統架構文件）..."
+                            class="w-full text-base sm:text-lg font-medium px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition placeholder:text-slate-400">
+                    </div>
+
+                    <!-- 工作類別快速標籤 -->
+                    <div class="flex flex-wrap items-center gap-2" id="category-selector">
+                        <!-- 由 JS 動態渲染類別膠囊按鈕 -->
+                    </div>
+                </div>
+
+                <!-- 右側：數位時間顯示與操作按鈕 -->
+                <div class="flex flex-col items-center lg:items-end justify-center pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 lg:pl-7 space-y-4">
+                    <div class="text-center lg:text-right">
+                        <div id="timer-display" class="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+                            00:00:00
+                        </div>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">時 : 分 : 秒</p>
+                    </div>
+
+                    <!-- 控制按鈕列 -->
+                    <div class="flex flex-wrap items-center justify-center lg:justify-end gap-2.5 w-full">
+                        <!-- 開始按鈕 -->
+                        <button id="btn-start" type="button"
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm shadow-brand-600/25 transition active:scale-95">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span>開始計時</span>
+                        </button>
+
+                        <!-- 暫停 / 繼續按鈕 (計時中顯示) -->
+                        <button id="btn-pause" type="button"
+                            class="hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition active:scale-95">
+                            <i data-lucide="pause" class="w-4 h-4 fill-current"></i>
+                            <span>暫停</span>
+                        </button>
+
+                        <button id="btn-resume" type="button"
+                            class="hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition active:scale-95">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span>繼續</span>
+                        </button>
+
+                        <!-- 完成並儲存按鈕 (計時中顯示) -->
+                        <button id="btn-stop" type="button"
+                            class="hidden flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm shadow-emerald-600/25 transition active:scale-95">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>完成區段</span>
+                        </button>
+
+                        <!-- 捨棄計時按鈕 -->
+                        <button id="btn-discard" type="button" title="捨棄此次計時"
+                            class="hidden p-3 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-950/60 dark:text-slate-400 dark:hover:text-rose-400 transition active:scale-95">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- 手動補登觸發連結 -->
+                    <button id="btn-open-manual" type="button"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition py-1">
+                        <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                        <span>忘記按計時？手動補登時間區段</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 今日統計與時間分佈總覽 -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 今日累計工時 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="hourglass" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">今日累計工作時間</p>
+                    <p id="stat-today-total" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">0 分鐘</p>
+                </div>
+            </div>
+
+            <!-- 今日完成區段數 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">今日時間區段數</p>
+                    <p id="stat-today-count" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">0 個區段</p>
+                </div>
+            </div>
+
+            <!-- 平均單次專注時長 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="zap" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">平均每區段時長</p>
+                    <p id="stat-today-avg" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">0 分鐘</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 類別時間比例視覺長條圖 -->
+        <section id="category-breakdown-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hidden">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-brand-500"></i>
+                    <span>篩選範圍類別時間佔比</span>
+                </h2>
+                <span id="breakdown-total-label" class="text-xs font-mono text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <!-- 堆疊進度條 -->
+            <div id="breakdown-bar" class="w-full h-3.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex gap-0.5"></div>
+            <!-- 圖例說明 -->
+            <div id="breakdown-legend" class="flex flex-wrap gap-x-5 gap-y-2 mt-3.5 text-xs"></div>
+        </section>
+
+        <!-- 3. 工作時間區段歷史紀錄列表 -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <!-- 列表標頭與篩選器 -->
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="list-checks" class="w-5 h-5 text-brand-600 dark:text-brand-400"></i>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">工作時間區段明細</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- 一鍵將目前篩選區段同步至 Google 日曆 Work Log -->
+                    <button id="btn-sync-filtered-gcal" type="button" title="將目前顯示的時間區段放入 Google 日曆「Work Log」"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition active:scale-95">
+                        <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                        <span>同步至 Work Log</span>
+                    </button>
+
+                    <!-- 日期範圍篩選 -->
+                    <select id="filter-date" aria-label="篩選日期"
+                        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                        <option value="today">今天</option>
+                        <option value="week">最近 7 天</option>
+                        <option value="all">全部紀錄</option>
+                    </select>
+
+                    <!-- 類別篩選 -->
+                    <select id="filter-category" aria-label="篩選類別"
+                        class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                        <option value="all">所有類別</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 時間區段清單容器 -->
+            <div id="logs-container" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <!-- 由 JS 動態生成每筆時間區段 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 手動補登 / 編輯時間區段 Modal -->
+    <div id="entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-md overflow-hidden transform transition-all">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-title" class="text-base font-bold text-slate-900 dark:text-white">手動補登時間區段</h3>
+                <button type="button" id="btn-close-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="entry-form" class="p-6 space-y-4">
+                <input type="hidden" id="edit-entry-id">
+
+                <div>
+                    <label for="modal-task" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">工作項目名稱</label>
+                    <input type="text" id="modal-task" required placeholder="例如：客戶需求訪談、修正 API Bug"
+                        class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                </div>
+
+                <div>
+                    <label for="modal-category" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">工作類別</label>
+                    <select id="modal-category"
+                        class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    </select>
+                </div>
+
+                <div>
+                    <label for="modal-date" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">日期</label>
+                    <input type="date" id="modal-date" required
+                        class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="modal-start-time" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">開始時間</label>
+                        <input type="time" id="modal-start-time" required
+                            class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    </div>
+                    <div>
+                        <label for="modal-end-time" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">結束時間</label>
+                        <input type="time" id="modal-end-time" required
+                            class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    </div>
+                </div>
+
+                <!-- 自動計算時長預覽與錯誤提示 -->
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">計算時間區段長度：</span>
+                    <span id="modal-duration-preview" class="font-bold text-brand-600 dark:text-brand-400">--</span>
+                </div>
+                <p id="modal-error-msg" class="text-xs text-rose-600 dark:text-rose-400 hidden"></p>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" id="btn-cancel-modal"
+                        class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                        取消
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+                        儲存紀錄
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 刪除確認對話框 Modal (取代原生 confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-sm p-6 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+                <div class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 flex items-center justify-center shrink-0">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base font-bold text-slate-900 dark:text-white">確認刪除此筆紀錄？</h3>
+            </div>
+            <p id="confirm-desc" class="text-sm text-slate-500 dark:text-slate-400">刪除後將無法復原此工作時間區段的統計資料。</p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" id="btn-confirm-cancel"
+                    class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                    取消
+                </button>
+                <button type="button" id="btn-confirm-ok"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
+                    確定刪除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Google 日曆 (Work Log) 連動設定 Modal -->
+    <div id="gcal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl w-full max-w-lg overflow-hidden my-8">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Google 日曆「Work Log」連動</h3>
+                </div>
+                <button type="button" id="btn-close-gcal-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 text-sm">
+                <!-- 目前連線狀態卡片 -->
+                <div id="gcal-connection-banner" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">目前連動狀態</span>
+                        <span id="gcal-badge-text" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300">免設定快速模式</span>
+                    </div>
+                    <p id="gcal-status-desc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        未設定 API 時，點擊明細旁的日曆按鈕會直接開啟 Google 日曆新增視窗（請手動選擇「Work Log」日曆），或使用下方按鈕匯出 .ics 檔批次匯入。
+                    </p>
+                </div>
+
+                <!-- 方式 A：Google Calendar API 自動建立並寫入 Work Log 日曆 -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="gcal-client-id" class="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                            自動寫入「Work Log」日曆（填入 Google OAuth Client ID）
+                        </label>
+                    </div>
+                    <input type="text" id="gcal-client-id" placeholder="例如：1234567890-xxxx.apps.googleusercontent.com"
+                        class="w-full px-3.5 py-2.5 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+
+                    <!-- 自動同步勾選 -->
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+                        <input type="checkbox" id="gcal-auto-sync" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        <span class="text-xs text-slate-600 dark:text-slate-300">每次按下「完成區段」計時後，自動同步寫入 <strong>Work Log</strong> 日曆</span>
+                    </label>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button" id="btn-gcal-connect"
+                            class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition active:scale-95">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            <span>授權並建立「Work Log」日曆</span>
+                        </button>
+                        <button type="button" id="btn-gcal-disconnect"
+                            class="hidden px-3.5 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-rose-400 transition">
+                            清除設定
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 折疊教學：如何取得 Client ID -->
+                <details class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 p-3.5 text-xs text-slate-600 dark:text-slate-400">
+                    <summary class="font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                        如何取得免費的 Google OAuth Client ID？（約 2 分鐘）
+                    </summary>
+                    <ol class="list-decimal list-inside space-y-1.5 mt-2.5 leading-relaxed">
+                        <li>前往 <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 underline">Google Cloud Console</a> 建立新專案，並啟用 <strong>Google Calendar API</strong>。</li>
+                        <li>在「OAuth 同意畫面」選擇「外部」，將您的 Gmail 加入「測試使用者」。</li>
+                        <li>在「憑證」→「建立憑證」→「OAuth 用戶端 ID」選擇「網頁應用程式」。</li>
+                        <li>在「已授權的 JavaScript 來源」填入您開啟此網頁的網址（例如 <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700">http://localhost:8080</code> 或 Netlify 網址；注意：本機 <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700">file://</code> 無法使用 OAuth）。</li>
+                        <li>複製產生的 Client ID 貼到上方欄位即可！首次授權會自動幫您在日曆建立 <strong>Work Log</strong>。</li>
+                    </ol>
+                </details>
+
+                <!-- 方式 B：免 API 批次匯出 .ics 日曆檔 -->
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-slate-700 dark:text-slate-200">免設定批次匯入（支援本機檔案）</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">下載 .ics 檔後，在 Google 日曆「匯入」選擇 <strong>Work Log</strong> 即可</p>
+                    </div>
+                    <button type="button" id="btn-export-ics"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0 transition">
+                        <i data-lucide="file-down" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+                        <span>下載 .ics 日曆檔</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 Toast 通知提示 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 應用程式核心邏輯 -->
+    <script>
+        /**
+         * ==========================================
+         * 1. 常數與預設資料定義
+         * ==========================================
+         */
+        const STORAGE_KEYS = {
+            LOGS: 'wtb_work_logs_v1',
+            ACTIVE: 'wtb_active_timer_v1',
+            SETTINGS: 'wtb_settings_v1',
+            GCAL: 'wtb_gcal_config_v1'
+        };
+
+        // 工作類別定義（含色彩、圖示與 Google 日曆 event colorId 配置）
+        const CATEGORIES = [
+            { id: 'deep_work', name: '深度專注', color: '#4f46e5', gcalColorId: '9',  bgClass: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800', dotClass: 'bg-indigo-500' },
+            { id: 'meeting',   name: '會議溝通', color: '#0ea5e9', gcalColorId: '7',  bgClass: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800', dotClass: 'bg-sky-500' },
+            { id: 'planning',  name: '規劃設計', color: '#8b5cf6', gcalColorId: '3',  bgClass: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800', dotClass: 'bg-purple-500' },
+            { id: 'admin',     name: '行政庶務', color: '#f59e0b', gcalColorId: '5',  bgClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800', dotClass: 'bg-amber-500' },
+            { id: 'learning',  name: '學習研究', color: '#10b981', gcalColorId: '10', bgClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800', dotClass: 'bg-emerald-500' }
+        ];
+// ... existing code ... -->
+            filters: {
+                date: 'today',
+                category: 'all'
+            },
+            gcal: {
+                clientId: '',
+                workLogCalendarId: '',
+                autoSync: false,
+                accessToken: '',
+                tokenExpiresAt: 0
+            },
+            timerInterval: null,
+            pendingConfirmCallback: null
+        };
+// ... existing code ... -->
+                const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+                if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+
+                const savedGcal = localStorage.getItem(STORAGE_KEYS.GCAL);
+                if (savedGcal) {
+                    const parsed = JSON.parse(savedGcal);
+                    state.gcal.clientId = parsed.clientId || '';
+                    state.gcal.workLogCalendarId = parsed.workLogCalendarId || '';
+                    state.gcal.autoSync = Boolean(parsed.autoSync);
+                }
+            } catch (err) {
+                console.error('讀取本地資料失敗:', err);
+            }
+        }
+// ... existing code ... -->
+        function saveSettingsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+            } catch (err) {
+                console.error('儲存設定失敗:', err);
+            }
+        }
+
+        function saveGcalConfigToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.GCAL, JSON.stringify({
+                    clientId: state.gcal.clientId,
+                    workLogCalendarId: state.gcal.workLogCalendarId,
+                    autoSync: state.gcal.autoSync
+                }));
+            } catch (err) {
+                console.error('儲存 Google 日曆設定失敗:', err);
+            }
+        }
+// ... existing code ... -->
+            // 重置計時器
+            resetTimerState();
+            playFeedbackSound('complete');
+            showToast(`已記錄「${taskTitle}」(${formatDurationHuman(finalDurationMs)})`, 'success');
+            renderAll();
+
+            // 若已開啟自動同步且授權仍在有效期内，自動寫入 Work Log 日曆
+            if (state.gcal.clientId && state.gcal.autoSync && isGcalTokenValid()) {
+                syncEntriesToWorkLogAPI([newEntry], true);
+            }
+        }
+// ... existing code ... -->
+                                <div class="flex items-center gap-1">
+                                    <button type="button" data-action="gcal" data-id="${item.id}"
+                                        title="${item.gcalSynced ? '已同步至 Google 日曆「Work Log」（點擊可再次開啟或同步）' : '放入 Google 日曆「Work Log」'}"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                                            item.gcalSynced
+                                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                : 'bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300'
+                                        }">
+                                        <i data-lucide="${item.gcalSynced ? 'calendar-check' : 'calendar-plus'}" class="w-3.5 h-3.5"></i>
+                                        <span class="hidden md:inline">${item.gcalSynced ? '已入日曆' : '放入日曆'}</span>
+                                    </button>
+                                    <button type="button" data-action="edit" data-id="${item.id}" title="編輯區段"
+                                        class="p-2 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-slate-800 dark:hover:text-brand-400 transition">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" data-action="delete" data-id="${item.id}" title="刪除區段"
+                                        class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 dark:hover:text-rose-400 transition">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div>
+                        <div class="px-5 py-2.5 bg-slate-50/80 dark:bg-slate-800/50 border-y border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-600 dark:text-slate-300">${formatDateDisplay(dateKey)}</span>
+                            <span class="font-mono font-semibold text-slate-500 dark:text-slate-400">小計：${formatDurationHuman(dayTotalMs)}</span>
+                        </div>
+                        <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                            ${rowsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function renderAll() {
+            const filtered = getFilteredLogs();
+            renderStatsAndBreakdown(filtered);
+            renderLogsList(filtered);
+        }
+
+        /**
+         * ==========================================
+         * 7. 手動補登 / 編輯 Modal 邏輯
+         * ==========================================
+         */
+        function openEntryModal(entry = null) {
+            const modal = document.getElementById('entry-modal');
+            const titleEl = document.getElementById('modal-title');
+            const idInput = document.getElementById('edit-entry-id');
+            const taskInput = document.getElementById('modal-task');
+            const catInput = document.getElementById('modal-category');
+            const dateInput = document.getElementById('modal-date');
+            const startInput = document.getElementById('modal-start-time');
+            const endInput = document.getElementById('modal-end-time');
+            const errEl = document.getElementById('modal-error-msg');
+
+            errEl.classList.add('hidden');
+
+            if (entry) {
+                titleEl.textContent = '編輯工作時間區段';
+                idInput.value = entry.id;
+                taskInput.value = entry.task;
+                catInput.value = entry.category;
+                dateInput.value = formatDateISO(entry.startTime);
+                startInput.value = formatTimeHM(entry.startTime);
+                endInput.value = formatTimeHM(entry.endTime);
+            } else {
+                titleEl.textContent = '手動補登時間區段';
+                idInput.value = '';
+                taskInput.value = document.getElementById('task-input').value.trim();
+                catInput.value = state.activeTimer.category;
+                
+                const now = Date.now();
+                const oneHourAgo = now - 3600000;
+                dateInput.value = formatDateISO(now);
+                startInput.value = formatTimeHM(oneHourAgo);
+                endInput.value = formatTimeHM(now);
+            }
+
+            updateModalDurationPreview();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            taskInput.focus();
+        }
+
+        function closeEntryModal() {
+            const modal = document.getElementById('entry-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function computeModalTimestamps() {
+            const dateVal = document.getElementById('modal-date').value;
+            const startVal = document.getElementById('modal-start-time').value;
+            const endVal = document.getElementById('modal-end-time').value;
+
+            if (!dateVal || !startVal || !endVal) return null;
+
+            const [y, m, d] = dateVal.split('-').map(Number);
+            const [sh, sm] = startVal.split(':').map(Number);
+            const [eh, em] = endVal.split(':').map(Number);
+
+            const startTs = new Date(y, m - 1, d, sh, sm, 0).getTime();
+            const endTs = new Date(y, m - 1, d, eh, em, 0).getTime();
+
+            return { startTs, endTs, durationMs: endTs - startTs };
+        }
+
+        function updateModalDurationPreview() {
+            const previewEl = document.getElementById('modal-duration-preview');
+            const res = computeModalTimestamps();
+            if (!res) {
+                previewEl.textContent = '--';
+                return;
+            }
+            if (res.durationMs <= 0) {
+                previewEl.textContent = '結束時間必須晚於開始時間';
+                previewEl.className = 'font-bold text-rose-500';
+            } else {
+                previewEl.textContent = formatDurationHuman(res.durationMs);
+                previewEl.className = 'font-bold text-brand-600 dark:text-brand-400';
+            }
+        }
+
+        function handleEntryFormSubmit(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('modal-error-msg');
+            const res = computeModalTimestamps();
+
+            if (!res || res.durationMs <= 0) {
+                errEl.textContent = '請確認結束時間必須晚於開始時間（至少 1 分鐘）。';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const editId = document.getElementById('edit-entry-id').value;
+            const taskVal = document.getElementById('modal-task').value.trim() || '未命名工作項目';
+            const catVal = document.getElementById('modal-category').value;
+
+            if (editId) {
+                const idx = state.logs.findIndex(item => item.id === editId);
+                if (idx !== -1) {
+                    state.logs[idx] = {
+                        ...state.logs[idx],
+                        task: taskVal,
+                        category: catVal,
+                        startTime: res.startTs,
+                        endTime: res.endTs,
+                        durationMs: res.durationMs
+                    };
+                    showToast('已更新工作時間區段', 'success');
+                }
+            } else {
+                state.logs.unshift({
+                    id: generateId(),
+                    task: taskVal,
+                    category: catVal,
+                    startTime: res.startTs,
+                    endTime: res.endTs,
+                    durationMs: res.durationMs
+                });
+                showToast('已新增工作時間區段', 'success');
+            }
+
+            saveLogsToStorage();
+            closeEntryModal();
+            renderAll();
+        }
+
+        /**
+         * ==========================================
+         * 8. 確認對話框與匯出/複製功能
+         * ==========================================
+         */
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            state.pendingConfirmCallback = onConfirm;
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            state.pendingConfirmCallback = null;
+        }
+
+        // 匯出 CSV 報表（含 UTF-8 BOM 以支援 Excel 正確開啟繁體中文）
+        function exportLogsToCSV() {
+            if (state.logs.length === 0) {
+                showToast('目前沒有可匯出的紀錄', 'warning');
+                return;
+            }
+
+            const headers = ['日期', '開始時間', '結束時間', '花費分鐘數', '花費時長', '工作類別', '工作項目名稱'];
+            const rows = [...state.logs]
+                .sort((a, b) => b.startTime - a.startTime)
+                .map(log => {
+                    const cat = getCategoryInfo(log.category);
+                    const mins = Math.round((log.durationMs / 60000) * 10) / 10;
+                    return [
+                        formatDateISO(log.startTime),
+                        formatTimeHM(log.startTime),
+                        formatTimeHM(log.endTime),
+                        mins,
+                        formatDurationHuman(log.durationMs),
+                        cat.name,
+                        `"${log.task.replace(/"/g, '""')}"`
+                    ].join(',');
+                });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `工作時間區段紀錄_${formatDateISO(Date.now())}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('已匯出 CSV 報表檔案', 'success');
+        }
+
+        // 複製今日工作摘要至剪貼簿 (使用 document.execCommand 相容環境限制)
+        function copyTodaySummary() {
+            const todayStr = formatDateISO(Date.now());
+            const todayLogs = state.logs
+                .filter(l => formatDateISO(l.startTime) === todayStr)
+                .sort((a, b) => a.startTime - b.startTime);
+
+            if (todayLogs.length === 0) {
+                showToast('今天尚無工作紀錄可複製', 'warning');
+                return;
+            }
+
+            const totalMs = todayLogs.reduce((sum, l) => sum + l.durationMs, 0);
+            const lines = [
+                `📋 工作時間區段日誌 (${formatDateDisplay(todayStr)})`,
+                `⏱️ 今日總工時：${formatDurationHuman(totalMs)}（共 ${todayLogs.length} 個區段）`,
+                `----------------------------------------`,
+                ...todayLogs.map(l => {
+                    const cat = getCategoryInfo(l.category);
+                    return `• [${formatTimeHM(l.startTime)} - ${formatTimeHM(l.endTime)}] (${formatDurationHuman(l.durationMs)}) 【${cat.name}】${l.task}`;
+                })
+            ];
+
+            const text = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('已複製今日工作摘要到剪貼簿！', 'success');
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製', 'error');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * ==========================================
+         * 8.5 Google 日曆 (Work Log) 整合邏輯
+         * ==========================================
+         */
+        function toGoogleCalUTC(timestamp) {
+            return new Date(timestamp).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        }
+
+        function isGcalTokenValid() {
+            return Boolean(state.gcal.accessToken && Date.now() < state.gcal.tokenExpiresAt - 30000);
+        }
+
+        function updateGcalStatusUI() {
+            const dot = document.getElementById('gcal-status-dot');
+            const badge = document.getElementById('gcal-badge-text');
+            const desc = document.getElementById('gcal-status-desc');
+            const disconnectBtn = document.getElementById('btn-gcal-disconnect');
+
+            if (state.gcal.clientId) {
+                const connected = isGcalTokenValid();
+                dot.className = connected ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-blue-500';
+                badge.textContent = connected ? '已連線至 Work Log' : '已設定 Client ID（點擊同步時驗證）';
+                badge.className = connected
+                    ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300';
+                desc.textContent = state.gcal.workLogCalendarId
+                    ? '已自動鎖定您的「Work Log」專屬日曆，點擊任何區段或上方「同步至 Work Log」即可直接寫入行程。'
+                    : '已儲存 Client ID，授權後將自動為您在 Google 日曆建立並寫入「Work Log」日曆。';
+                disconnectBtn.classList.remove('hidden');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                badge.textContent = '免設定快速模式';
+                badge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300';
+                desc.textContent = '未設定 API 時，點擊明細旁的「放入日曆」會直接開啟 Google 日曆新增視窗（請於日曆下拉選單選擇「Work Log」），或下載 .ics 檔批次匯入。';
+                disconnectBtn.classList.add('hidden');
+            }
+        }
+
+        function openGcalModal() {
+            document.getElementById('gcal-client-id').value = state.gcal.clientId || '';
+            document.getElementById('gcal-auto-sync').checked = state.gcal.autoSync;
+            updateGcalStatusUI();
+            const modal = document.getElementById('gcal-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeGcalModal() {
+            const modal = document.getElementById('gcal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 免 API：開啟預填好日期、時間區段與項目的 Google 日曆網頁建立視窗
+        function openGoogleCalendarWebLink(entry) {
+            const cat = getCategoryInfo(entry.category);
+            const title = `[${cat.name}] ${entry.task}`;
+            const dates = `${toGoogleCalUTC(entry.startTime)}/${toGoogleCalUTC(entry.endTime)}`;
+            const details = [
+                `工作類別：${cat.name}`,
+                `專注時長：${formatDurationHuman(entry.durationMs)}`,
+                `記錄來源：工作時間區段記錄器 (Work Log)`
+            ].join('\n');
+
+            const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dates}&details=${encodeURIComponent(details)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+
+            // 標記已操作過加入日曆
+            entry.gcalSynced = true;
+            saveLogsToStorage();
+            renderAll();
+            showToast('已開啟 Google 日曆！請記得將日曆切換為「Work Log」後儲存', 'info');
+        }
+
+        // 免 API：匯出目前篩選區段為標準 .ics 日曆檔案（方便在 Google 日曆批次匯入至 Work Log）
+        function exportFilteredToICS() {
+            const items = getFilteredLogs();
+            if (items.length === 0) {
+                showToast('目前篩選範圍內沒有可匯出的時間區段', 'warning');
+                return;
+            }
+
+            const nowUTC = toGoogleCalUTC(Date.now());
+            const events = items.map(item => {
+                const cat = getCategoryInfo(item.category);
+                const summary = `[${cat.name}] ${item.task}`.replace(/[,;\\]/g, '\\$&');
+                const desc = `工作類別：${cat.name}\\n花費時長：${formatDurationHuman(item.durationMs)}\\n由工作時間區段記錄器匯出`;
+                return [
+                    'BEGIN:VEVENT',
+                    `UID:wtb-${item.id}@worktimetracker.local`,
+                    `DTSTAMP:${nowUTC}`,
+                    `DTSTART:${toGoogleCalUTC(item.startTime)}`,
+                    `DTEND:${toGoogleCalUTC(item.endTime)}`,
+                    `SUMMARY:${summary}`,
+                    `DESCRIPTION:${desc}`,
+                    'END:VEVENT'
+                ].join('\r\n');
+            });
+
+            const icsContent = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Work Time Block Tracker//Work Log//ZH',
+                'CALSCALE:GREGORIAN',
+                'X-WR-CALNAME:Work Log',
+                ...events,
+                'END:VCALENDAR'
+            ].join('\r\n');
+
+            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Work_Log_${formatDateISO(Date.now())}.ics`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`已下載 ${items.length} 筆區段的 .ics 檔，可至 Google 日曆匯入「Work Log」`, 'success');
+        }
+
+        // 透過 Google Identity Services 取得 Access Token 並執行回呼
+        function requestGoogleAccessToken(onTokenReady) {
+            if (window.location.protocol === 'file:') {
+                showToast('本機 file:// 檔案無法執行 Google OAuth，請使用 localhost / 網址開啟，或使用 .ics 匯入', 'warning');
+                return;
+            }
+            if (!window.google || !google.accounts || !google.accounts.oauth2) {
+                showToast('Google 授權元件尚未載入完成，請稍候再試或檢查網路連線', 'error');
+                return;
+            }
+
+            if (isGcalTokenValid()) {
+                onTokenReady(state.gcal.accessToken);
+                return;
+            }
+
+            const tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: state.gcal.clientId,
+                scope: 'https://www.googleapis.com/auth/calendar',
+                callback: (resp) => {
+                    if (resp.error) {
+                        showToast(`Google 授權失敗：${resp.error}`, 'error');
+                        return;
+                    }
+                    state.gcal.accessToken = resp.access_token;
+                    state.gcal.tokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
+                    updateGcalStatusUI();
+                    onTokenReady(resp.access_token);
+                }
+            });
+            tokenClient.requestAccessToken({ prompt: '' });
+        }
+
+        // 檢查使用者 Google 日曆中是否有「Work Log」，若無則自動建立
+        async function ensureWorkLogCalendar(accessToken) {
+            // 先驗證已快取的 calendarId 是否仍存在
+            if (state.gcal.workLogCalendarId) {
+                const checkRes = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(state.gcal.workLogCalendarId)}`, {
+                    headers: { Authorization: `Bearer ${accessToken}` }
+                });
+                if (checkRes.ok) return state.gcal.workLogCalendarId;
+            }
+
+            // 搜尋現有日曆清單尋找名稱為 Work Log 的日曆
+            const listRes = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            if (!listRes.ok) throw new Error('無法讀取 Google 日曆清單');
+
+            const listData = await listRes.json();
+            const existing = (listData.items || []).find(c => (c.summary || '').trim().toLowerCase() === 'work log');
+            if (existing) {
+                state.gcal.workLogCalendarId = existing.id;
+                saveGcalConfigToStorage();
+                return existing.id;
+            }
+
+            // 若不存在，自動建立「Work Log」日曆
+            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei';
+            const createRes = await fetch('https://www.googleapis.com/calendar/v3/calendars', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    summary: 'Work Log',
+                    description: '由工作時間區段記錄器自動建立的工作紀錄專屬日曆',
+                    timeZone
+                })
+            });
+            if (!createRes.ok) throw new Error('自動建立「Work Log」日曆失敗');
+
+            const createdCal = await createRes.json();
+            state.gcal.workLogCalendarId = createdCal.id;
+            saveGcalConfigToStorage();
+            showToast('已在您的 Google 日曆自動建立「Work Log」專屬日曆！', 'success');
+            return createdCal.id;
+        }
+
+        // 透過 API 將多筆時間區段寫入「Work Log」日曆
+        function syncEntriesToWorkLogAPI(entries, silent = false) {
+            if (!entries || entries.length === 0) return;
+
+            requestGoogleAccessToken(async (accessToken) => {
+                try {
+                    if (!silent) showToast('正在同步至 Google 日曆「Work Log」...', 'info');
+                    const calendarId = await ensureWorkLogCalendar(accessToken);
+                    let successCount = 0;
+
+                    for (const item of entries) {
+                        const cat = getCategoryInfo(item.category);
+                        const eventBody = {
+                            summary: `[${cat.name}] ${item.task}`,
+                            description: `工作類別：${cat.name}\n花費時長：${formatDurationHuman(item.durationMs)}\n記錄來源：工作時間區段記錄器`,
+                            start: { dateTime: new Date(item.startTime).toISOString() },
+                            end: { dateTime: new Date(item.endTime).toISOString() },
+                            colorId: cat.gcalColorId || '9'
+                        };
+
+                        const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`, {
+                            method: 'POST',
+                            headers: {
+                                Authorization: `Bearer ${accessToken}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(eventBody)
+                        });
+
+                        if (res.ok) {
+                            item.gcalSynced = true;
+                            successCount++;
+                        }
+                    }
+
+                    saveLogsToStorage();
+                    updateGcalStatusUI();
+                    renderAll();
+                    showToast(`已成功將 ${successCount} 筆時間區段寫入「Work Log」日曆！`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast(`同步發生錯誤：${err.message}`, 'error');
+                }
+            });
+        }
+
+        // 處理單筆明細的「放入日曆」點擊
+        function handleSingleEntryGCal(entry) {
+            if (state.gcal.clientId) {
+                syncEntriesToWorkLogAPI([entry]);
+            } else {
+                openGoogleCalendarWebLink(entry);
+            }
+        }
+
+        // 處理上方「同步至 Work Log」批次按鈕點擊
+        function handleBatchSyncGCal() {
+            const filtered = getFilteredLogs();
+            if (filtered.length === 0) {
+                showToast('目前篩選範圍內沒有時間區段紀錄', 'warning');
+                return;
+            }
+
+            if (state.gcal.clientId) {
+                const unsynced = filtered.filter(item => !item.gcalSynced);
+                const targets = unsynced.length > 0 ? unsynced : filtered;
+                syncEntriesToWorkLogAPI(targets);
+            } else {
+                // 尚未設定 API 時，開啟連動設定與 .ics 匯出視窗引導
+                openGcalModal();
+                showToast('請設定 Google Client ID 自動同步，或直接下載 .ics 匯入 Work Log', 'info');
+            }
+        }
+
+            soundIcon.setAttribute('data-lucide', state.settings.soundEnabled ? 'volume-2' : 'volume-x');
+            lucide.createIcons();
+        }
+
+        /**
+         * ==========================================
+         * 10. 初始化與事件綁定
+         * ==========================================
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // 載入儲存資料
+            loadFromStorage();
+
+            // 顯示頂部今日日期
+            document.getElementById('current-date-display').textContent = formatDateDisplay(formatDateISO(Date.now()));
+
+            // 套用主題與音效圖示
+            applySettingsUI();
+            updateGcalStatusUI();
+
+            // 渲染類別與恢復輸入框文字
+            renderCategorySelectors();
+            if (state.activeTimer.task) {
+                document.getElementById('task-input').value = state.activeTimer.task;
+            }
+
+            // 恢復計時器狀態（若重新整理前正在計時中）
+            updateTimerUI();
+            if (state.activeTimer.status === 'running') {
+                startTicker();
+            }
+
+            // 渲染統計與歷史紀錄列表
+            renderAll();
+
+            // 綁定計時器按鈕事件
+            document.getElementById('btn-start').addEventListener('click', startTimer);
+            document.getElementById('btn-pause').addEventListener('click', pauseTimer);
+            document.getElementById('btn-resume').addEventListener('click', resumeTimer);
+            document.getElementById('btn-stop').addEventListener('click', stopAndSaveTimer);
+            document.getElementById('btn-discard').addEventListener('click', discardTimer);
+
+            // 即時同步輸入框任務名稱至 activeTimer
+            document.getElementById('task-input').addEventListener('input', (e) => {
+                if (state.activeTimer.status !== 'idle') {
+                    state.activeTimer.task = e.target.value;
+                    saveActiveTimerToStorage();
+                }
+            });
+
+            // 支援在任務輸入框按 Enter 直接開始計時
+            document.getElementById('task-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && state.activeTimer.status === 'idle') {
+                    e.preventDefault();
+                    startTimer();
+                }
+            });
+
+            // 綁定篩選器變更
+            document.getElementById('filter-date').addEventListener('change', (e) => {
+                state.filters.date = e.target.value;
+                renderAll();
+            });
+            document.getElementById('filter-category').addEventListener('change', (e) => {
+                state.filters.category = e.target.value;
+                renderAll();
+            });
+
+            // 綁定列表內的編輯與刪除事件 (事件委派)
+            document.getElementById('logs-container').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+
+                const action = btn.dataset.action;
+                const id = btn.dataset.id;
+                const targetEntry = state.logs.find(item => item.id === id);
+                if (!targetEntry) return;
+
+                if (action === 'edit') {
+                    openEntryModal(targetEntry);
+                } else if (action === 'gcal') {
+                    handleSingleEntryGCal(targetEntry);
+                } else if (action === 'delete') {
+// ... existing code ... -->
+            // 綁定頂部工具列與 Google 日曆連動按鈕
+            document.getElementById('btn-gcal-settings').addEventListener('click', openGcalModal);
+            document.getElementById('btn-close-gcal-modal').addEventListener('click', closeGcalModal);
+            document.getElementById('btn-sync-filtered-gcal').addEventListener('click', handleBatchSyncGCal);
+            document.getElementById('btn-export-ics').addEventListener('click', exportFilteredToICS);
+
+            document.getElementById('gcal-auto-sync').addEventListener('change', (e) => {
+                state.gcal.autoSync = e.target.checked;
+                saveGcalConfigToStorage();
+            });
+
+            document.getElementById('btn-gcal-connect').addEventListener('click', () => {
+                const clientId = document.getElementById('gcal-client-id').value.trim();
+                if (!clientId) {
+                    showToast('請先輸入 Google OAuth Client ID', 'warning');
+                    return;
+                }
+                state.gcal.clientId = clientId;
+                state.gcal.autoSync = document.getElementById('gcal-auto-sync').checked;
+                saveGcalConfigToStorage();
+                updateGcalStatusUI();
+
+                requestGoogleAccessToken(async (token) => {
+                    try {
+                        await ensureWorkLogCalendar(token);
+                        updateGcalStatusUI();
+                        showToast('已成功連結並就緒「Work Log」日曆！', 'success');
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                    }
+                });
+            });
+
+            document.getElementById('btn-gcal-disconnect').addEventListener('click', () => {
+                state.gcal = {
+                    clientId: '',
+                    workLogCalendarId: '',
+                    autoSync: false,
+                    accessToken: '',
+                    tokenExpiresAt: 0
+                };
+                document.getElementById('gcal-client-id').value = '';
+                document.getElementById('gcal-auto-sync').checked = false;
+                saveGcalConfigToStorage();
+                updateGcalStatusUI();
+                showToast('已清除 Google 日曆 API 設定', 'info');
+            });
+
+            document.getElementById('btn-export-csv').addEventListener('click', exportLogsToCSV);
+            document.getElementById('btn-copy-summary').addEventListener('click', copyTodaySummary);
+
+            document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+                state.settings.darkMode = !state.settings.darkMode;
+                saveSettingsToStorage();
+                applySettingsUI();
+            });
+
+            document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+                state.settings.soundEnabled = !state.settings.soundEnabled;
+                saveSettingsToStorage();
+                applySettingsUI();
+                showToast(state.settings.soundEnabled ? '已開啟提示音效' : '已靜音提示音效', 'info');
+            });
+        });
+    </script>
+</body>
+</html>
